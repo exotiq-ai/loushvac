@@ -1,3 +1,4 @@
+import {handleWidget} from './turnstile-fixture.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright';
@@ -6,6 +7,7 @@ const output = process.env.MOBILE_QA_DIR || '/tmp/lous-mobile-conversion';
 const baseline = process.env.BASELINE === 'true';
 await mkdir(output, { recursive: true });
 const rows = [];
+if (!baseline) await import('./check-lead-pages.mjs');
 for (const name of (process.env.BROWSERS || 'chromium,firefox').split(',')) {
   const browser = await ({ chromium, firefox }[name]).launch({ headless: true });
   try {
@@ -24,8 +26,9 @@ for (const name of (process.env.BROWSERS || 'chromium,firefox').split(',')) {
       });
       await page.route('**/*', route => {
         const request = route.request(), url = new URL(request.url());
+    if(url.hostname==='challenges.cloudflare.com')return handleWidget(route);
         if (url.origin !== new URL(base).origin) return route.abort();
-        if (url.pathname === '/api/contact') { submits++; return route.fulfill({ contentType:'application/json', body:'{"ok":true,"message":"LOCAL QA ONLY"}' }); }
+        if (url.pathname === '/api/contact') { submits++; return route.fulfill({ contentType:'application/json', body:'{"ok":true,"conversionEligible":true,"enquiryReference":"cdaf74b6-8493-4a99-91da-48da7e22d810","message":"LOCAL QA ONLY"}' }); }
         return request.method() === 'GET' ? route.continue() : route.abort();
       });
       await page.goto(base, { waitUntil:'networkidle' });

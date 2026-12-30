@@ -25,6 +25,14 @@ assert.ok(commercial.includes('Commercial'));
 const repair=await readFile(path.join(root,'services/furnace-repair/index.html'),'utf8');
 assert.ok(repair.includes('$129'));
 assert.ok(repair.includes('Request Service'));
+const emergency=await readFile(path.join(root,'services/emergency/index.html'),'utf8');
+for(const page of [repair,emergency]) {
+ const list=page.match(/<ul class="symptom-list"[^>]*>([\s\S]+?)<\/ul>/)?.[1]||'';
+ assert.match(list,/carbon monoxide[^<]*911/i);
+ assert.match(list,/gas (?:smell|odor)[^<]*911/i);
+ assert.doesNotMatch(page,/calls you back immediately/i);
+}
+
 const replacement=await readFile(path.join(root,'services/furnace-replacement/index.html'),'utf8');
 assert.ok(replacement.includes('2-year labor')&&replacement.includes('10-year parts'));
 for (const slug of ['furnace-replacement', 'ac-replacement']) {
@@ -33,6 +41,7 @@ for (const slug of ['furnace-replacement', 'ac-replacement']) {
 }
 const privacy=await readFile(path.join(root,'privacy/index.html'),'utf8');
 assert.ok(!/placeholder|no advertising cookies/i.test(privacy));
+assert.ok(privacy.includes('Cloudflare Turnstile'));
 assert.ok(privacy.includes('Measurement settings')&&privacy.includes('Google Tag Manager'));
 const facts=JSON.parse(await readFile(path.join(root,'facts.json'),'utf8'));
 assert.ok(JSON.stringify(facts.services).includes('commercial-hvac'));

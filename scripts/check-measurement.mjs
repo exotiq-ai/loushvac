@@ -1,3 +1,4 @@
+import {handleWidget} from './turnstile-fixture.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright';
@@ -23,6 +24,7 @@ for (const name of (process.env.BROWSERS || 'chromium,firefox').split(',')) {
     }, { gpc, choice });
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());
+    if(url.hostname==='challenges.cloudflare.com')return handleWidget(route);
       if (url.hostname === 'www.googletagmanager.com' && url.pathname === '/gtm.js') {
         capture.tags++;
         if (delayedTag) await new Promise(resolve => { capture.releaseTag = resolve; });
@@ -35,7 +37,7 @@ for (const name of (process.env.BROWSERS || 'chromium,firefox').split(',')) {
       }
       if (url.pathname === '/api/contact') {
         capture.mutations++;
-        return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, message: 'LOCAL FIXTURE ACCEPTED' }) });
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, conversionEligible: true, enquiryReference: crypto.randomUUID(), message: 'LOCAL FIXTURE ACCEPTED' }) });
       }
       const path = url.pathname.startsWith('/admin/') ? '/contact/' : url.pathname;
       const response = await route.fetch({ url: local + path + url.search });

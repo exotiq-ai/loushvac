@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { requestHref } from '../../lib/service-request';
+import ServiceLeadHero from '../../components/ServiceLeadHero.astro';
 import ReviewCard from '../../components/ReviewCard.astro';
 import CTABanner from '../../components/CTABanner.astro';
 import CurrentOffers from '../../components/CurrentOffers.astro';
@@ -26,6 +28,11 @@ const isReplacement = ['ac-replacement', 'furnace-replacement'].includes(service
 const googleReviewIds: Record<string, number[]> = { 'furnace-repair': [104, 102], 'furnace-replacement': [103], 'ac-replacement': [103], maintenance: [102] };
 const selectedReviewIds = [...(googleReviewIds[service.slug] || []), ...service.reviewIds];
 const serviceReviews = selectedReviewIds.map(id => reviews.find(r => r.id === id)).filter((r): r is typeof reviews[number] => Boolean(r));
+const earlyReview = service.slug === 'furnace-repair' || service.slug === 'furnace-replacement'
+  ? serviceReviews[0] : undefined;
+const requestUrl = requestHref(Astro.url.pathname);
+const useLeadHero = requestUrl === '#request';
+const remainingReviews = serviceReviews.slice(0, 2).filter(r => r.id !== earlyReview?.id);
 const relatedServices = service.relatedSlugs
   .map(slug => services.find(s => s.slug === slug))
   .filter((s): s is Service => Boolean(s));
@@ -102,7 +109,7 @@ const faqPageSchema = serviceFaqs.length > 0 ? {
   canonical={`/services/${service.slug}/`}
   schema={faqPageSchema ? [serviceSchema, breadcrumbSchema, faqPageSchema] : [serviceSchema, breadcrumbSchema]}
 >
-  <!-- PAGE HERO -->
+  {useLeadHero ? <ServiceLeadHero service={service} /> : (
   <section class="service-hero section-primary section-sm">
     <div class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -118,13 +125,16 @@ const faqPageSchema = serviceFaqs.length > 0 ? {
       </div>
     </div>
   </section>
+  )}
 
   <div class="container service-layout">
-    <main class="service-main">
+    <div class="service-main">
       <!-- INTRO -->
       <section class="service-section">
         <p class="service-intro">{service.intro}</p>
       </section>
+
+      {earlyReview && <div class="service-section"><ReviewCard review={earlyReview} /></div>}
 
       <!-- SYMPTOMS -->
       <section class="service-section">
@@ -200,11 +210,11 @@ const faqPageSchema = serviceFaqs.length > 0 ? {
 
       <CurrentOffers />
       <!-- REVIEWS -->
-      {serviceReviews.length > 0 && (
+      {remainingReviews.length > 0 && (
         <section class="service-section">
           <h2>What Our Customers Say</h2>
           <div class="service-reviews">
-            {serviceReviews.slice(0, 2).map(review => (
+            {remainingReviews.map(review => (
               <ReviewCard review={review} />
             ))}
           </div>
@@ -228,7 +238,7 @@ const faqPageSchema = serviceFaqs.length > 0 ? {
           </div>
         </section>
       )}
-    </main>
+    </div>
 
     <!-- SIDEBAR -->
     <aside class="service-sidebar">
@@ -239,7 +249,7 @@ const faqPageSchema = serviceFaqs.length > 0 ? {
           (303) 949-8584
         </a>
         <p class="sidebar-or">or</p>
-        <a href="/contact/" class="btn btn-outline" style="width:100%; text-align:center; display:block;">
+        <a href={requestUrl} class="btn btn-outline" style="width:100%; text-align:center; display:block;">
           Schedule Online
         </a>
         <ul class="sidebar-badges">

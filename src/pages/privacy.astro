@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-const lastUpdated = 'November 18, 2026';
+const lastUpdated = 'December 30, 2026';
 ---
 <BaseLayout
   title="Privacy Policy | Lou's Heating & Cooling"
@@ -34,11 +34,12 @@ const lastUpdated = 'November 18, 2026';
       <p>Optional measurement is on by default for eligible U.S. visits unless a saved choice or Global Privacy Control signal turns it off. For other or unrecognized locations, it remains off until you choose to allow it. We use a limited location-policy response from our hosting platform; the settings response does not include your precise location.</p>
       <p>Use <strong>Measurement settings</strong> in the footer to turn optional measurement on or off. Your explicit choice is stored in your browser until you change it or clear that storage. If browser storage is unavailable, measurement is off by default and a choice may apply only to the current page.</p>
       <p>Turning measurement off stops our optional website events and prevents Google tags from loading on later pages. If Google's code has already loaded on the current page, it may send limited cookieless consent or measurement signals until you leave or refresh. Existing browser Global Privacy Control signals are respected and prevent the optional loader from starting.</p>
-      <p>Measurement settings do not disable the contact form, telephone links or storage needed for the site's basic operation. Browsers with JavaScript disabled can still submit the form, but do not run the JavaScript measurement controls or enquiry event.</p>
+      <p>Measurement settings do not disable the contact form, telephone links or storage needed for the site's basic operation. The form needs JavaScript for spam protection. If JavaScript is disabled, please call us instead.</p>
 
       <h2>Service Providers and Business Records</h2>
       <ul>
         <li><strong>Netlify</strong> hosts the website and runs its server-side functionality.</li>
+        <li><strong>Cloudflare Turnstile</strong> checks technical signals from your browser and device to help prevent automated form submissions, separately from optional advertising measurement.</li>
         <li><strong>Resend</strong> delivers enquiry notifications and confirmation emails.</li>
         <li><strong>Google</strong> provides the optional advertising-measurement services described above.</li>
       </ul>

@@ -1,3 +1,4 @@
+import {handleWidget} from './turnstile-fixture.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright';
@@ -22,6 +23,7 @@ for(const engine of (process.env.BROWSERS||'chromium,firefox').split(',')){
   },{off,gpc,stored,key,blocked});
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
+    if(url.hostname==='challenges.cloudflare.com')return handleWidget(route);
    if(url.hostname==='www.googletagmanager.com')return route.fulfill({contentType:'application/javascript',body:'window.__fixtureTag=true;'});
    if(url.hostname!=='loushvac303.com'&&!url.hostname.endsWith('.netlify.app'))return route.abort();
    if(url.pathname==='/api/measurement-policy'){
@@ -30,7 +32,7 @@ for(const engine of (process.env.BROWSERS||'chromium,firefox').split(',')){
    }
    if(url.pathname==='/api/contact'){
     posts.push(route.request().postDataJSON());
-    return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,enquiryReference:reference})});
+    return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,conversionEligible:true,enquiryReference:reference})});
    }
    const path=url.pathname.startsWith('/admin/')?'/contact/':url.pathname;
    const response=await route.fetch({url:local+path+url.search});assert.equal(response.status(),200,'fixture document must exist');

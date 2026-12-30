@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { verifyContact } from '../../lib/turnstile-server.ts';
 import { ContactFormSchema } from '../../lib/validation.ts';
 import { sendLeadEmail, sendCustomerConfirmation } from '../../lib/resend.ts';
 import { insertLead } from '../../lib/supabase.ts';
@@ -6,23 +7,20 @@ import { insertLead } from '../../lib/supabase.ts';
 
 export const prerender = false;
 
-const recent = new Map<string, number>();
-const RATE_LIMIT_MS = 30_000;
+const production = import.meta.env.LOUS_BUILD_CONTEXT === 'production';
+const verificationError = (status: number) => Response.json({
+  ok: false, conversionEligible: false, verificationFailed: true,
+  error: "We couldn't verify this request. Please call (303) 949-8584.",
+}, { status });
 
 function redirectHtml(url: string): string {
   return `<!doctype html><html><head><meta http-equiv="refresh" content="0;url=${url}"></head><body><p>Redirecting… <a href="${url}">Click here</a>.</p></body></html>`;
 }
 
-function getIp(req: Request): string {
-  return (
-    req.headers.get('x-nf-client-connection-ip') ||
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    'unknown'
-  );
-}
-
-async function hashIp(ip: string): Promise<string> {
-  const data = new TextEncoder().encode(ip + '::lous-salt');
+async function hashIp(ip: string | null): Promise<string | undefined> {
+  const salt = process.env.LEAD_IP_SALT;
+  if (!ip || !salt) return undefined;
+  const data = new TextEncoder().encode(`${ip}::${salt}`);
   const hash = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hash))
     .map(b => b.toString(16).padStart(2, '0'))
@@ -30,16 +28,10 @@ async function hashIp(ip: string): Promise<string> {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  const ip = getIp(request);
-  const last = recent.get(ip);
+  // Only the production build on the public business hosts can contact delivery providers.
+  const host = new URL(request.url).hostname;
+  if (!production || !['loushvac303.com', 'www.loushvac303.com'].includes(host)) return verificationError(403);
   const now = Date.now();
-  if (last && now - last < RATE_LIMIT_MS) {
-    return new Response(JSON.stringify({ ok: false, error: 'Too many requests, please wait a moment.' }), {
-      status: 429,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-
   const ct = request.headers.get('content-type') || '';
   const isJson = ct.includes('application/json');
 
@@ -70,26 +62,28 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
+  const check = await verifyContact(parsed.data['cf-turnstile-response'], production);
+  if (check === 'configuration') return verificationError(503);
+  if (check === 'denied') return verificationError(403);
+  const verified = check === 'verified';
   const { name, phone, email, service, message, preferred_time, source_page } = parsed.data;
   const attribution = parsed.data.measurement_allowed === true && request.headers.get('Sec-GPC') !== '1'
     ? parsed.data.attribution : undefined;
   const enquiry_reference = crypto.randomUUID();
   const received_at = new Date(now).toISOString();
   const userAgent = request.headers.get('user-agent') || '';
-  const ip_hash = await hashIp(ip);
+  const ip_hash = await hashIp(request.headers.get('x-nf-client-connection-ip'));
 
-  const emailRes = await sendLeadEmail({ name, phone, email, service, message, preferred_time, source_page, attribution, enquiry_reference, received_at });
+  const emailRes = await sendLeadEmail({ unverified: !verified, name, phone, email, service, message, preferred_time, source_page, attribution, enquiry_reference, received_at });
 
-  const dbRes = await insertLead({
+  const dbRes = verified ? await insertLead({
     name, phone, email: email ?? null, service, message, preferred_time, source_page,
     attribution, enquiry_reference, received_at,
     user_agent: userAgent,
     ip_hash,
     email_sent: Boolean(emailRes.id) && !emailRes.error,
     notes: emailRes.error || undefined,
-  });
-
-  recent.set(ip, now);
+  }) : { id: undefined };
 
   const leadCaptured = Boolean(dbRes.id) || (Boolean(emailRes.id) && !emailRes.error);
 
@@ -109,7 +103,7 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  if (email) await sendCustomerConfirmation({ name, email, service }).catch(() => {});
+  if (verified && email) await sendCustomerConfirmation({ name, email, service }).catch(() => {});
 
   if (!isJson) {
     return new Response(redirectHtml('/contact/thank-you/'), {
@@ -120,6 +114,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   return new Response(JSON.stringify({
     ok: true,
+    conversionEligible: verified,
     leadId: dbRes.id,
     enquiryReference: enquiry_reference,
     message: 'Thanks — Lou’s team has received your request.',

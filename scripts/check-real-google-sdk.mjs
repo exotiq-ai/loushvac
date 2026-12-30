@@ -1,3 +1,4 @@
+import {handleWidget} from './turnstile-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -11,10 +12,10 @@ const context=await browser.newContext({viewport:{width:390,height:844}});
 const beacons=[];
 const scripts=[];
 await context.route('**/*',async route=>{
- const request=route.request(),url=new URL(request.url());
+ const request=route.request(),url=new URL(request.url());if(url.hostname==='challenges.cloudflare.com')return handleWidget(route);
  if(url.origin===base){
   if(url.pathname==='/api/measurement-policy')return route.fulfill({contentType:'application/json',body:'{"defaultOn":true}'});
-  if(url.pathname==='/api/contact')return route.fulfill({contentType:'application/json',body:'{"ok":true,"message":"LOCAL SDK FIXTURE"}'});
+  if(url.pathname==='/api/contact')return route.fulfill({contentType:'application/json',body:'{"ok":true,"conversionEligible":true,"enquiryReference":"cdaf74b6-8493-4a99-91da-48da7e22d810","message":"LOCAL SDK FIXTURE"}'});
   const response=await route.fetch({url:local+url.pathname+url.search});return route.fulfill({response});
  }
  if(url.hostname==='www.googletagmanager.com'&&['/gtm.js','/gtag/js'].includes(url.pathname)){

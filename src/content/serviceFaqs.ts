@@ -114,7 +114,7 @@ export const serviceFaqs: Record<string, ServiceFAQ[]> = {
   emergency: [
     {
       question: 'What counts as an HVAC emergency?',
-      answer: 'No heat in freezing temperatures, no AC during a heat event, gas smell near the furnace, CO alarm activation, or a system that won\'t power on at all. For gas smells, leave the house and call your gas company first. For CO alarms, evacuate and call 911.',
+      answer: 'No heat in freezing temperatures, no AC during a heat event, gas smell near the furnace, CO alarm activation, or a system that won\'t power on at all. For gas smells or CO alarms, leave the building immediately and call 911 from a safe distance outside before contacting us. For gas smells, also notify your gas utility.',
     },
     {
       question: 'How fast can you get to me at night?',

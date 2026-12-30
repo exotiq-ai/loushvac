@@ -18,6 +18,7 @@ export interface LeadEmailPayload {
   enquiry_reference?: string;
   received_at?: string;
   attribution?: Attribution;
+  unverified?: boolean;
 }
 
 function escape(s: string): string {
@@ -27,7 +28,7 @@ function escape(s: string): string {
 export async function sendLeadEmail(data: LeadEmailPayload): Promise<{ id?: string; error?: string }> {
   if (!resend) return { error: 'Resend not configured' };
 
-  const subject = `New Lead: ${data.name} — ${data.service || 'HVAC inquiry'}`;
+  const subject = `${data.unverified ? '[Unverified] ' : ''}New Lead: ${data.name} — ${data.service || 'HVAC inquiry'}`;
   const attributionLines = data.attribution
     ? [...ATTRIBUTION_KEYS.filter(key => data.attribution?.[key]).map(key => `${key}: ${data.attribution![key]}`), `captured_at: ${data.attribution.captured_at}`] : [];
 

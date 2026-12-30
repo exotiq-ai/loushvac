@@ -1,142 +1,163 @@
 ---
-// src/components/ContactForm.astro
-export interface Props { compact?: boolean; sourcePage?: string; }
-const { compact = false, sourcePage } = Astro.props;
+export interface Props {
+  compact?: boolean;
+  short?: boolean;
+  sourcePage?: string;
+  idPrefix?: string;
+  defaultService?: string;
+}
+const { compact=false, short=false, sourcePage, idPrefix='', defaultService='' } = Astro.props;
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || process.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 ---
 <form
-  class:list={["contact-form", { "contact-form--compact": compact }]}
+  class:list={["contact-form", { "contact-form--compact": compact, "contact-form--short": short }]}
   data-source-page={sourcePage || ""}
   method="POST"
   action="/api/contact"
-  data-netlify="true"
-  netlify-honeypot="_gotcha"
-  name="contact"
   novalidate
 >
   <noscript>
-    <input type="hidden" name="source_page" value={sourcePage || 'unknown'} />
-    <p class="form-noscript">Form will submit without JavaScript. For fastest response, call <a href="tel:+13039498584" class="phone-link">(303) 949-8584</a>.</p>
+    <p class="form-noscript">Online requests require JavaScript. Please call <a href="tel:+13039498584" class="phone-link">(303) 949-8584</a>.</p>
   </noscript>
 
-  <div class="form-status" data-status role="status" aria-live="polite" tabindex="-1" hidden></div>
+  <div class="form-status" data-status role="status" aria-live="polite" tabindex="-1" hidden>
+    <span data-message></span><span data-call hidden> Please call <a href="tel:+13039498584">(303) 949-8584</a>.</span>
+  </div>
 
   <div class="form-grid">
     <div class="form-group">
-      <label for="name">Your Name <span aria-hidden="true">*</span></label>
-      <input type="text" id="name" name="name" required autocomplete="name" placeholder="Jane Smith" inputmode="text" />
+      <label for={idPrefix + 'name'}>Your Name <span aria-hidden="true">*</span></label>
+      <input type="text" id={idPrefix + 'name'} name="name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Jane Smith" inputmode="text" />
     </div>
     <div class="form-group">
-      <label for="phone">Phone Number <span aria-hidden="true">*</span></label>
-      <input type="tel" id="phone" name="phone" required autocomplete="tel" placeholder="(720) 555-0100" inputmode="tel" />
+      <label for={idPrefix + 'phone'}>Phone Number <span aria-hidden="true">*</span></label>
+      <input type="tel" id={idPrefix + 'phone'} name="phone" required maxlength="48" autocomplete="tel" placeholder="(720) 555-0100" inputmode="tel" />
     </div>
+    {!short && <div class="form-group">
+      <label for={idPrefix + 'email'}>Email Address (optional)</label>
+      <input type="email" id={idPrefix + 'email'} name="email" autocomplete="email" placeholder="jane@example.com" inputmode="email" spellcheck="false" />
+    </div>}
     <div class="form-group">
-      <label for="email">Email Address (optional)</label>
-      <input type="email" id="email" name="email" autocomplete="email" placeholder="jane@example.com" inputmode="email" spellcheck="false" />
-    </div>
-    <div class="form-group">
-      <label for="service">Service Needed</label>
-      <select id="service" name="service">
+      <label for={idPrefix + 'service'}>Service Needed</label>
+      <select id={idPrefix + 'service'} name="service">
         <option value="">-- Select a service --</option>
-        <option value="ac-repair">AC Repair</option>
-        <option value="ac-replacement">AC Replacement / Installation</option>
-        <option value="furnace-repair">Furnace Repair</option>
-        <option value="furnace-replacement">Furnace Replacement / Installation</option>
-        <option value="swamp-cooler">Swamp Cooler Service</option>
-        <option value="maintenance">Maintenance / Tune-Up</option>
-        <option value="emergency">Emergency Service</option>
-        <option value="commercial-hvac">Commercial HVAC Enquiry</option>
-        <option value="other">Other / Not Sure</option>
+        <option value="ac-repair" selected={defaultService === 'ac-repair'}>AC Repair</option>
+        <option value="ac-replacement" selected={defaultService === 'ac-replacement'}>AC Replacement / Installation</option>
+        <option value="furnace-repair" selected={defaultService === 'furnace-repair'}>Furnace Repair</option>
+        <option value="furnace-replacement" selected={defaultService === 'furnace-replacement'}>Furnace Replacement / Installation</option>
+        <option value="swamp-cooler" selected={defaultService === 'swamp-cooler'}>Swamp Cooler Service</option>
+        <option value="maintenance" selected={defaultService === 'maintenance'}>Maintenance / Tune-Up</option>
+        <option value="emergency" selected={defaultService === 'emergency'}>Emergency Service</option>
+        <option value="commercial-hvac" selected={defaultService === 'commercial-hvac'}>Commercial HVAC Enquiry</option>
+        <option value="other" selected={defaultService === 'other'}>Other / Not Sure</option>
       </select>
     </div>
   </div>
-  {!compact && (
+  {!compact && !short && (
     <>
       <div class="form-group form-group--full">
-        <label for="message">Describe Your Issue</label>
-        <textarea id="message" name="message" rows="4" placeholder="Tell us what's going on with your system..."></textarea>
+        <label for={idPrefix + 'message'}>Describe Your Issue</label>
+        <textarea id={idPrefix + 'message'} name="message" rows="4" placeholder="Tell us what's going on with your system..."></textarea>
       </div>
       <div class="form-group form-group--full">
-        <label for="preferred_time">Preferred Date / Time</label>
-        <input type="text" id="preferred_time" name="preferred_time" placeholder="e.g., Weekday mornings, ASAP, After 3pm" />
+        <label for={idPrefix + 'preferred_time'}>Preferred Date / Time</label>
+        <input type="text" id={idPrefix + 'preferred_time'} name="preferred_time" placeholder="e.g., Weekday mornings, ASAP, After 3pm" />
       </div>
     </>
   )}
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />
-  <button type="submit" class="btn btn-primary btn-lg form-submit">
+  <div data-challenge={siteKey}></div>
+  <button hidden type="submit" class="btn btn-primary btn-lg form-submit">
     Send My Request
   </button>
-  <p class="form-disclaimer">No obligation to proceed. For urgent service, please call us directly.</p>
+  <p class="form-disclaimer">{short ? 'This requests a call, not a confirmed appointment.' : 'No obligation to proceed.'} For urgent service, <a href="tel:+13039498584">call us directly</a>.</p>
 </form>
 
 <script>
   import { trackAcceptedLead } from '../lib/analytics';
   import { attributionForSubmission } from '../lib/attribution';
+  const loadPhone = () => import('../lib/phone');
+  import { prepareVerification } from '../lib/turnstile-client';
 
-  document.querySelectorAll('form.contact-form').forEach((formEl) => {
-    const form = formEl as HTMLFormElement;
-    const serviceSelect = form.querySelector<HTMLSelectElement>('select[name="service"]');
-    const requestedService = new URLSearchParams(window.location.search).get('service');
-    if (serviceSelect && requestedService && Array.from(serviceSelect.options).some(option => option.value === requestedService)) serviceSelect.value = requestedService;
+  document.querySelectorAll<HTMLFormElement>('form.contact-form').forEach(form => {
+    const service = form.querySelector<HTMLSelectElement>('select[name="service"]')!;
+    const requested = new URLSearchParams(location.search).get('service');
+    if (requested && Array.from(service.options).some(o => o.value === requested)) {
+      for (const option of service.options) option.defaultSelected = option.value === requested;
+      service.value = requested;
+    }
+    const phone = form.querySelector<HTMLInputElement>('[name="phone"]')!;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const submit = form.querySelector<HTMLButtonElement>('.form-submit')!;
+    const verify = prepareVerification(form);
+    const originalText = submit.textContent;
     let submitting = false;
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    function notify(message: string, ok = false, showCall = false) {
+      status.querySelector<HTMLElement>('[data-message]')!.textContent = message;
+      status.querySelector<HTMLElement>('[data-call]')!.hidden = !showCall;
+      status.className = 'form-status form-status--' + (ok ? 'success' : 'error');
+      status.hidden = false;
+      status.focus({preventScroll:true});
+      status.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    const failed = () => notify("We couldn't verify this request.", false, true);
+    form.addEventListener('focusin', () => { void loadPhone().catch(() => {}); }, { once:true });
+    phone.addEventListener('input', () => phone.setCustomValidity(''));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
       if (submitting) return;
-      // Native validation check before POST
-      if (!form.checkValidity()) {
-        const status = form.querySelector('[data-status]') as HTMLElement | null;
-        if (status) {
-          status.textContent = 'Please enter your name and phone number. If you include an email address, check that it is valid.';
-          status.className = 'form-status form-status--error';
-          status.hidden = false;
-        }
-        form.reportValidity();
-        return;
-      }
-      const status = form.querySelector('[data-status]') as HTMLElement | null;
-      const submit = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
-      if (!status || !submit) return;
-      const data: Record<string, string> = {};
-      new FormData(form).forEach((v, k) => { data[k] = String(v); });
-      data.source_page = (form.dataset.sourcePage || window.location.pathname);
       submitting = true;
-      const submissionId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      submit.disabled = true;
-      const originalText = submit.textContent || '';
-      submit.textContent = 'Sending…';
       status.hidden = true;
       status.className = 'form-status';
       try {
-        const attribution = attributionForSubmission();
-        const res = await fetch('/api/contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...data, ...(attribution ? { attribution, measurement_allowed: true } : {}) }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (res.ok && json.ok === true) {
-          status.textContent = json.message || 'Thanks — Lou’s team has received your request.';
-          status.classList.add('form-status--success');
-          status.hidden = false;
-          status.focus();
-          if (!data._gotcha) trackAcceptedLead(data.service || '', typeof json.enquiryReference === 'string' ? json.enquiryReference : submissionId);
-          form.reset();
-        } else {
-          status.textContent = json.error || 'Something went wrong. Please call (303) 949-8584.';
-          status.classList.add('form-status--error');
-          status.hidden = false;
-          status.focus();
-        }
+        const { isValidPhone } = await loadPhone();
+        phone.setCustomValidity(isValidPhone(phone.value) ? '' : 'Enter a 10-digit US phone number, including the area code.');
       } catch {
-        status.textContent = 'Network issue. Please call (303) 949-8584.';
-        status.classList.add('form-status--error');
-        status.hidden = false;
-        status.focus();
+        submitting = false;
+        notify('We couldn’t check your phone number.', false, true);
+        return;
+      }
+      if (!form.checkValidity()) {
+        notify('Check the highlighted field and try again.');
+        submitting = false;
+        form.reportValidity();
+        return;
+      }
+      const data: Record<string,string> = {};
+      new FormData(form).forEach((value,key) => { data[key] = String(value); });
+      data.source_page = form.dataset.sourcePage || location.pathname;
+      submit.disabled = true;
+      submit.textContent = 'Verifying…';
+      try {
+        try { data['cf-turnstile-response'] = await verify(); }
+        catch { failed(); return; }
+        submit.textContent = 'Sending…';
+        const attribution = attributionForSubmission();
+        const response = await fetch('/api/contact', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ ...data, ...(attribution ? { attribution, measurement_allowed:true } : {}) }),
+        });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok || json.ok !== true) {
+          if (json.verificationFailed || response.status === 403) failed();
+          else if (response.status === 429) notify('Too many requests. Wait a minute and try again.', false, true);
+          else notify(response.status === 400 ? 'Check your details and try again.' : 'We couldn’t confirm delivery.', false, true);
+          return;
+        }
+        notify(json.message || 'Thanks — Lou’s team has received your request.', true);
+        if (!data._gotcha && json.conversionEligible === true && typeof json.enquiryReference === 'string' && json.enquiryReference) {
+          trackAcceptedLead(data.service || '', json.enquiryReference);
+        }
+        form.reset();
+      } catch {
+        notify('We couldn’t confirm delivery.', false, true);
       } finally {
         submitting = false;
         submit.disabled = false;
         submit.textContent = originalText;
       }
     });
+    submit.hidden = false;
   });
 </script>
 
@@ -172,4 +193,10 @@ textarea { resize: vertical; min-height: 100px; }
 .form-submit { width: 100%; margin-top: var(--space-2); }
 .form-submit[disabled] { opacity: 0.6; cursor: wait; }
 .form-disclaimer { text-align: center; color: var(--color-text-muted); font-size: var(--font-size-sm); margin-top: var(--space-3); }
+[hidden] { display:none !important; }
+.form-group, .form-group--full, .form-grid, input, select { min-width:0; }
+.contact-form--short .form-grid { grid-template-columns:minmax(0,1fr); gap:12px; margin-bottom:8px; }
+.contact-form--short input, .contact-form--short select { padding:10px 12px; min-height:46px; }
+.form-status a { color:inherit; text-decoration:underline; }
+[data-challenge] { scroll-margin-block:100px; }
 </style>

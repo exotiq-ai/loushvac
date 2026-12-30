@@ -1,3 +1,4 @@
+import {handleWidget} from './turnstile-fixture.mjs';
 import assert from 'node:assert/strict';
 import { chromium, firefox } from 'playwright';
 const local=process.env.TEST_SERVER||'http://127.0.0.1:4330';
@@ -8,11 +9,12 @@ for(const engine of (process.env.BROWSERS||'chromium,firefox').split(',')){
  if(off)await context.addInitScript(()=>localStorage.setItem('lous.measurement.v1',JSON.stringify({v:1,allowed:false})));
  await context.route('**/*',async route=>{
   const url=new URL(route.request().url());
+    if(url.hostname==='challenges.cloudflare.com')return handleWidget(route);
   if(url.hostname==='www.googletagmanager.com')return route.fulfill({contentType:'application/javascript',body:'window.__fixtureGoogle=true'});
   if(url.hostname==='www.gstatic.com'&&url.pathname==='/wcm/loader.js')return route.fulfill({contentType:'application/javascript',body:'window.__wcmCalls=[];window._googWcmImpl=(...args)=>window.__wcmCalls.push(args)'});
   if(url.hostname!=='loushvac303.com')return route.abort();
   if(url.pathname==='/api/measurement-policy')return route.fulfill({contentType:'application/json',body:'{"defaultOn":true}'});
-  if(url.pathname==='/api/contact')return route.fulfill({contentType:'application/json',body:'{"ok":true}'});
+  if(url.pathname==='/api/contact')return route.fulfill({contentType:'application/json',body:'{"ok":true,"conversionEligible":true,"enquiryReference":"cdaf74b6-8493-4a99-91da-48da7e22d810"}'});
   const response=await route.fetch({url:local+url.pathname+url.search});
   let body=await response.body();
   if(response.headers()['content-type']?.includes('text/html'))body=Buffer.from(body.toString().replace(/<meta name="lous-(ga4-id|website-call-action)"[^>]*>/g,'').replace('</head>','<meta name="lous-ga4-id" content="G-LOCALTEST"><meta name="lous-website-call-action" content="AW-16533482745/LOCAL_CALL_TEST"></head>'));

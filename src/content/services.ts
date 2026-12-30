@@ -135,11 +135,11 @@ export const services: Service[] = [
       "Furnace won't turn on",
       'Blowing cold or lukewarm air instead of heat',
       'Furnace cycles on and off frequently (short-cycling)',
-      'Unusual smells: burning, musty, or gas-like odors',
+      'Burning or musty odors. Gas smell? Leave the building immediately and call 911 from a safe distance outside first.',
       'Strange noises: banging, rattling, squealing, or rumbling',
       "Pilot light or igniter issues (won't stay lit)",
       'Yellow or orange pilot flame instead of blue',
-      'Carbon monoxide detector alarming near the furnace',
+      'Carbon monoxide alarm? Evacuate immediately and call 911 from outside first.',
       'Dramatically higher gas bills without usage change',
     ],
     process: [
@@ -333,21 +333,19 @@ export const services: Service[] = [
     symptoms: [
       'No heat in freezing temperatures',
       'No cooling during a heat event',
-      'Gas smell near furnace or HVAC equipment (call gas company first, then us)',
-      'Carbon monoxide alarm going off near furnace',
+      'Gas smell? Leave the building immediately. From a safe distance outside, call 911 first, then your gas utility.',
+      'Carbon monoxide alarm? Evacuate immediately and call 911 from outside first.',
       "Complete system failure, won't power on",
       'Flooding from condensate or water heater near HVAC equipment',
     ],
     process: [
       {
-        step: 'Call us now',
-        detail:
-          "Call (303) 949-8584. A real person answers or calls you back immediately. We don't use an answering service that schedules you for next week.",
+        step: 'Safety first',
+        detail: 'For a gas smell or carbon monoxide alarm, leave the building immediately and call 911 from a safe distance outside. For gas odors, also notify your gas utility. Wait for emergency responders to say it is safe to return.',
       },
       {
-        step: 'Safety first',
-        detail:
-          'For gas smells: leave the building and call your gas company (Xcel Energy: 1-800-895-2999) before calling us. For CO alarms: evacuate and call 911 first.',
+        step: 'Call for HVAC service',
+        detail: 'Call (303) 949-8584. A real person answers.',
       },
       {
         step: 'Rapid response',

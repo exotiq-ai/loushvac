@@ -1,3 +1,4 @@
+import {handleWidget} from './turnstile-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -7,7 +8,7 @@ await mkdir(out,{recursive:true});
 const browser=await chromium.launch();const context=await browser.newContext();let routeName='';const beacons=[],scripts=[],errors=[];
 function gaEvents(){return beacons.flatMap(item=>{const u=new URL(item.url);if(!['www.google-analytics.com','analytics.google.com','region1.google-analytics.com'].includes(u.hostname)||u.pathname!=='/g/collect')return[];return (item.body?item.body.split('\n'):['']).map(line=>{const p=new URLSearchParams(u.search);new URLSearchParams(line).forEach((v,k)=>p.set(k,v));return{page:item.page,tid:p.get('tid'),event:p.get('en'),keys:[...p.keys()]}})})}
 async function waitFor(predicate){const start=Date.now();while(!predicate()){if(Date.now()-start>15000)throw new Error('Timed out waiting for Google transport');await new Promise(r=>setTimeout(r,100))}}
-await context.route('**/*',async route=>{const r=route.request(),u=new URL(r.url());if(u.origin===base){if(u.pathname==='/api/measurement-policy')return route.fulfill({contentType:'application/json',body:'{"defaultOn":true}'});if(u.pathname==='/api/contact')return route.fulfill({contentType:'application/json',body:'{"ok":true,"message":"LOCAL TEST — NO ENQUIRY SENT"}'});return route.fulfill({response:await route.fetch({url:local+u.pathname+u.search,headers:{...r.headers(),host:new URL(local).host}})})}
+await context.route('**/*',async route=>{const r=route.request(),u=new URL(r.url());if(u.hostname==='challenges.cloudflare.com')return handleWidget(route);if(u.origin===base){if(u.pathname==='/api/measurement-policy')return route.fulfill({contentType:'application/json',body:'{"defaultOn":true}'});if(u.pathname==='/api/contact')return route.fulfill({contentType:'application/json',body:'{"ok":true,"conversionEligible":true,"enquiryReference":"cdaf74b6-8493-4a99-91da-48da7e22d810","message":"LOCAL TEST — NO ENQUIRY SENT"}'});return route.fulfill({response:await route.fetch({url:local+u.pathname+u.search,headers:{...r.headers(),host:new URL(local).host}})})}
 if((u.hostname==='www.googletagmanager.com'&&['/gtm.js','/gtag/js'].includes(u.pathname))||(u.hostname==='www.gstatic.com'&&u.pathname.endsWith('.js'))){scripts.push({page:routeName,url:r.url()});return route.fulfill({response:await route.fetch()})}
 beacons.push({page:routeName,url:r.url(),body:r.postData()||''});return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*'}})});
 const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
