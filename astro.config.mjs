@@ -2,6 +2,15 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import netlify from '@astrojs/netlify';
 
+// Never replace a live site with forms configured for a preview or a missing widget.
+// The secret and IP salt are function-only variables, not build inputs.
+if (process.env.NETLIFY === 'true' && process.env.CONTEXT === 'production') {
+  const siteKey = process.env.PUBLIC_TURNSTILE_SITE_KEY?.trim();
+  if (!siteKey || /^[123]x0{12,}/.test(siteKey)) {
+    throw new Error('A production Turnstile site key is required for this deploy.');
+  }
+}
+
 export default defineConfig({
   site: 'https://loushvac303.com',
   adapter: netlify(),
@@ -36,6 +45,7 @@ export default defineConfig({
   ],
   output: 'static',
   vite: {
+    define: { 'import.meta.env.LOUS_BUILD_CONTEXT': JSON.stringify(process.env.CONTEXT || 'local') },
     server: {
       allowedHosts: true,
     },

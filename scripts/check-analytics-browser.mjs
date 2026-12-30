@@ -1,3 +1,4 @@
+import {handleWidget} from './turnstile-fixture.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, webkit, firefox } from 'playwright';
@@ -16,13 +17,14 @@ for (const engine of engines) {
   const browser = await ({ chromium, webkit, firefox }[engine]).launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   let apiStatus = 200;
-  let apiResponse = { ok: true, leadId: 'local-fixture-only', message: 'Test accepted' };
+  let apiResponse = { ok: true, conversionEligible: true, leadId: 'local-fixture-only', message: 'Test accepted' };
   let apiDelay = 0;
   let apiCalls = 0;
   let gtmRequests = 0;
   const external = [];
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if(url.hostname==='challenges.cloudflare.com')return handleWidget(route);
     if (url.hostname === 'www.googletagmanager.com' && url.pathname === '/gtm.js') {
       gtmRequests++;
       // Loader-only fixture: NOT proof of a published GTM conversion tag or Ads ingestion.
@@ -38,7 +40,7 @@ for (const engine of engines) {
     if (url.pathname === '/api/contact') {
       apiCalls++;
       await new Promise(resolve => setTimeout(resolve, apiDelay));
-      return route.fulfill({ status: apiStatus, contentType: 'application/json', body: JSON.stringify(apiResponse) });
+      return route.fulfill({ status: apiStatus, contentType: 'application/json', body: JSON.stringify({ ...apiResponse, enquiryReference: crypto.randomUUID() }) });
     }
     // Firefox supplies the original Host header; update it with the proxy target.
     // Otherwise a remote Netlify preview can accidentally serve production HTML.
@@ -89,7 +91,7 @@ for (const engine of engines) {
       assert.deepEqual(await events(), [], `${engine}: rejected submission must not convert`);
       assert.equal(await page.evaluate(() => (window.dataLayer || []).filter(item => item?.[0] === 'event' && item?.[1] === 'conversion').length), 0);
     }
-    apiStatus = 200; apiResponse = { ok: true, message: 'Test accepted' }; apiDelay = 150;
+    apiStatus = 200; apiResponse = { ok: true, conversionEligible: true, message: 'Test accepted' }; apiDelay = 150;
     await clearEvents(); await fillForm();
     await page.locator('[name="_gotcha"]').evaluate(element => { element.value = ''; });
     const before = apiCalls;

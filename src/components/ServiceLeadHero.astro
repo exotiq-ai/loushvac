@@ -1,0 +1,106 @@
+---
+import ContactForm from './ContactForm.astro';
+import { googleReviewSummary } from '../content/googleReviewSummary';
+import { business } from '../content/business';
+import type { Service } from '../content/services';
+
+interface Props { service: Service; }
+const { service } = Astro.props;
+const replacement = service.slug === 'furnace-replacement';
+const emergency = service.slug === 'emergency';
+const requestLabel = replacement ? 'Get My Free Estimate' : 'Request Service';
+---
+<section class="lead-hero section-primary">
+  <div class="container lead-layout">
+    <div class="lead-intro">
+      <nav aria-label="Breadcrumb" class="breadcrumb">
+        <a href="/">Home</a> › <a href="/services/">Services</a> › {service.title}
+      </nav>
+      <h1>{service.h1}</h1>
+      <a class="hero-rating" href={googleReviewSummary.profileUrl} target="_blank" rel="noopener noreferrer">
+        <span aria-hidden="true">★</span> <strong>{googleReviewSummary.rating.toFixed(1)} on Google</strong> <span>400+ reviews</span>
+      </a>
+      {replacement ? (
+        <p><strong>Free replacement estimate, no obligation.</strong> 10-year parts and 2-year labor warranty on new installations, subject to equipment registration and the terms in your written estimate.</p>
+      ) : emergency ? (
+        <>
+          <p><strong>No heat?</strong> Call any time, day or night. A real person answers.</p>
+          <p class="safety"><strong>Smell gas or hear a carbon monoxide alarm?</strong> Leave the building immediately. Call 911 from a safe distance outside before calling us.</p>
+        </>
+      ) : (
+        <p><strong>{business.diagnosticFee}.</strong> We quote the repair before we start. Serving Lakewood, Wheat Ridge, Arvada, Golden and Denver since 2014.</p>
+      )}
+      <div class="lead-actions">
+        <a href="tel:+13039498584" class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.17h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.29 6.29l1.02-.52a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Call (303) 949-8584</a>
+        <a class="btn btn-secondary" href="#request">{requestLabel}</a>
+      </div>
+      <picture class="hero-media">
+        <source media="(max-width: 520px)" type="image/avif" srcset="/images/lou-team-nov2026-640.avif" />
+        <source media="(max-width: 520px)" type="image/webp" srcset="/images/lou-team-nov2026-640.webp" />
+        <source media="(max-width: 520px)" type="image/jpeg" srcset="/images/lou-team-nov2026-640.jpg" />
+        <source
+          type="image/avif"
+          srcset="/images/lou-team-nov2026-640.avif 640w, /images/lou-team-nov2026-1024.avif 1024w, /images/lou-team-nov2026-1600.avif 1600w, /images/lou-team-nov2026-2400.avif 2400w"
+          sizes="(min-width: 1200px) 580px, (min-width: 920px) 49vw, (min-width: 700px) 640px, calc(100vw - 32px)"
+        />
+        <source
+          type="image/webp"
+          srcset="/images/lou-team-nov2026-640.webp 640w, /images/lou-team-nov2026-1024.webp 1024w, /images/lou-team-nov2026-1600.webp 1600w, /images/lou-team-nov2026-2400.webp 2400w"
+          sizes="(min-width: 1200px) 580px, (min-width: 920px) 49vw, (min-width: 700px) 640px, calc(100vw - 32px)"
+        />
+        <img
+          src="/images/lou-team-nov2026-1600.jpg"
+          srcset="/images/lou-team-nov2026-640.jpg 640w, /images/lou-team-nov2026-1024.jpg 1024w, /images/lou-team-nov2026-1600.jpg 1600w, /images/lou-team-nov2026-2400.jpg 2400w"
+          sizes="(min-width: 1200px) 580px, (min-width: 920px) 49vw, (min-width: 700px) 640px, calc(100vw - 32px)"
+          alt="Lou’s Heating & Cooling team and family gathered between their branded service vehicles"
+          width="2400"
+          height="1600"
+          fetchpriority="high"
+          decoding="async"
+        />
+        </picture>
+    </div>
+    <div class="request-panel" id="request" tabindex="-1">
+      <h2>{replacement ? 'Request a free estimate' : 'Request service'}</h2>
+      <p class="offer">Ask about our <strong>{business.offers[0]}</strong>.</p>
+      <ContactForm compact short idPrefix="lead-" defaultService={service.slug} sourcePage={Astro.url.pathname} />
+    </div>
+    <ul class="lead-trust" aria-label="Why choose Lou’s">
+      {['Upfront Quotes','24/7 Emergency','BBB A+','No Hidden Fees'].map(label => (
+        <li><span aria-hidden="true">✓</span> {label}</li>
+      ))}
+    </ul>
+  </div>
+</section>
+<style>
+  .lead-hero { background:var(--color-primary-dark); padding:18px 0 26px; }
+  .lead-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; max-width:704px; }
+  .breadcrumb { font-size:var(--font-size-sm); color:#d5e6ee; margin-bottom:12px; }
+  .lead-intro a:not(.btn) { color:inherit; text-underline-offset:3px; }
+  h1 { font-size:clamp(1.75rem,6.9vw,2.5rem); line-height:1.1; text-wrap:balance; letter-spacing:-.025em; }
+  .breadcrumb a { display:inline-block; padding-block:2px; }
+  .hero-rating { display:inline-flex; min-height:44px; align-items:center; gap:7px; flex-wrap:wrap; margin:4px 0; font-size:var(--font-size-sm); }
+  .hero-rating span:first-child { color:var(--color-star); font-size:1.25rem; }
+  .lead-intro p { line-height:1.45; text-wrap:pretty; margin-bottom:14px; }
+  .safety { border-left:4px solid var(--color-accent); padding:2px 0 2px 12px; }
+  .lead-actions { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+  .lead-actions .btn { min-height:48px; padding:10px 16px; flex:1 0 auto; }
+  .hero-media,.hero-media img { display:block; width:100%; border-radius:var(--border-radius); }
+  .hero-media img { aspect-ratio:3/2; height:auto; object-fit:contain; }
+  .request-panel { color:var(--color-text); background:var(--color-white); padding:clamp(16px,3vw,32px); border-radius:var(--border-radius-lg); scroll-margin-top:0; min-width:0; }
+  .request-panel h2 { font-size:clamp(1.42rem,3vw,1.8rem); color:var(--color-primary-dark); letter-spacing:-.02em; }
+  .offer { margin:6px 0 18px; font-size:.95rem; color:var(--color-text); }
+  .offer strong { color:var(--color-accent-text); }
+  .lead-trust { padding:0; list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font-size:var(--font-size-sm); }
+  .lead-trust li { margin:0; }
+  .lead-trust span { color:var(--color-accent); font-weight:800; }
+  @media(max-width:560px) { .lead-actions .btn { flex-basis:100%; } }
+  @media(min-width:650px) { .lead-trust { display:flex; flex-wrap:wrap; justify-content:space-between; } }
+  @media(min-width:920px) {
+    .lead-hero { padding:30px 0; }
+    .lead-layout { max-width:var(--max-width); grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:20px clamp(30px,5vw,68px); align-items:start; }
+    .request-panel { margin-top:32px; }
+    .lead-trust { grid-column:1/-1; justify-content:center; gap:44px; }
+    .lead-intro p { font-size:1.065rem; }
+  }
+</style>
